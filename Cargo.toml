@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-eframe = { version = "0.38.0", default-features = false, features = ["wgpu", "default_fonts"] }
+eframe = { version = "0.37.0", default-features = false, features = ["wgpu", "default_fonts"] }
 egui-snarl = "0.13.0"
 ffmpeg-sidecar = "2.7.1"
 midir = "0.11.2"
