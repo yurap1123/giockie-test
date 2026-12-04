@@ -1,0 +1,17 @@
+[package]
+name = "giockie-test"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+eframe = { version = "0.38.0", default-features = false, features = ["wgpu", "default_fonts"] }
+egui-snarl = "0.13.0"
+ffmpeg-sidecar = "2.7.1"
+midir = "0.11.2"
+prodjlink-rs = "0.2.0"
+spout2-rs = "0.1.1"
+
+
+# 既存の [package] や [dependencies] の一番下に追記
+[profile.dev.package."*"]
+opt-level = 3
