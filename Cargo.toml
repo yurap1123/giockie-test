@@ -7,8 +7,10 @@ edition = "2024"
 eframe = { version = "0.37.0", default-features = false, features = ["wgpu", "default_fonts"] }
 egui-snarl = "0.13.0"
 ffmpeg-sidecar = "2.7.1"
+image = "0.25.10"
 midir = "0.11.2"
 prodjlink-rs = "0.2.0"
+rfd = "0.18.0"
 spout2-rs = "0.1.1"
 
 
