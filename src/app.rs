@@ -73,7 +73,7 @@ impl eframe::App for GiockieTestApp {
             ui.separator();
 
             // 1. rfd でファイル選択 ＋ 切り替え時の stop() -> start()
-            if ui.button("ファイルを選択").clicked() {
+            if ui.button("Open File").clicked() {
                 if let Some(path) = rfd::FileDialog::new().pick_file() {
                     self.selected_path = Some(path.clone());
                     self.stop_source(); // ① 今動いているものを止める
@@ -82,7 +82,7 @@ impl eframe::App for GiockieTestApp {
             }
 
             if let Some(path) = &self.selected_path {
-                ui.label(format!("選択中: {}", path.display()));
+                ui.label(format!("Selected: {}", path.display()));
             }
 
             ui.separator();
@@ -92,7 +92,7 @@ impl eframe::App for GiockieTestApp {
                 let preview_size = egui::vec2(640.0, 360.0);
                 ui.add_sized(preview_size, egui::Image::new(texture).shrink_to_fit());
             } else {
-                ui.label("プレビュー未選択");
+                ui.label("Preview not selected");
             }
         });
     }
