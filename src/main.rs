@@ -1,4 +1,5 @@
 mod app; // ← src/app.rs を読み込む宣言（C++の #include に相当）
+mod player; //playerをインクルード
 
 use app::GiockieTestApp;
 
