@@ -13,6 +13,9 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "giockie-test",
         options,
-        Box::new(|_cc| Ok(Box::new(GiockieTestApp::default()))),
+        Box::new(|cc| {
+            app::setup_japanese_font(&cc.egui_ctx); // 日本語フォントを読み込む
+            Ok(Box::new(GiockieTestApp::default()))
+        }),
     )
 }
