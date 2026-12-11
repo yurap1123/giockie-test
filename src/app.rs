@@ -1,4 +1,4 @@
-use crate::player::VideoPlayer;
+use crate::types::VideoPlayer;
 use eframe::egui;
 use std::path::PathBuf; //ビデオプレイヤー
 

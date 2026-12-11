@@ -1,26 +1,14 @@
 use ffmpeg_sidecar::command::FfmpegCommand;
 use ffmpeg_sidecar::event::FfmpegEvent;
 //ffmpegのインクルード
+use crate::types::{VideoFrame, VideoPlayer};
 use std::path::Path;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
-    mpsc::{self, Receiver},
+    mpsc,
 };
-use std::thread::{self, JoinHandle};
-
-// UI側（app.rs）に渡す1フレーム分のデータ
-pub struct VideoFrame {
-    pub width: usize,
-    pub height: usize,
-    pub rgba: Vec<u8>,
-}
-
-pub struct VideoPlayer {
-    rx: Option<Receiver<VideoFrame>>,
-    stop_flag: Option<Arc<AtomicBool>>,
-    worker: Option<JoinHandle<()>>,
-}
+use std::thread;
 
 impl VideoPlayer {
     pub fn new() -> Self {
