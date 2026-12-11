@@ -1,14 +1,20 @@
 use ffmpeg_sidecar::command::FfmpegCommand;
 use ffmpeg_sidecar::event::FfmpegEvent;
 //ffmpegのインクルード
-use crate::types::{VideoFrame, VideoPlayer};
+use crate::types::VideoFrame;
 use std::path::Path;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
-    mpsc,
+    mpsc::{self, Receiver},
 };
-use std::thread;
+use std::thread::{self, JoinHandle};
+
+pub struct VideoPlayer {
+    pub(crate) rx: Option<Receiver<VideoFrame>>,
+    pub(crate) stop_flag: Option<Arc<AtomicBool>>,
+    pub(crate) worker: Option<JoinHandle<()>>,
+}
 
 impl VideoPlayer {
     pub fn new() -> Self {
