@@ -1,68 +1,146 @@
-//共有するものを書いていく
-1. グローバル（アプリ全体で共有）に追加したいもの
+//共有するものを書いていく（コードは src/types.rs）
+//
+// 書き方：項目名
+//     説明　　型（types.rs の名前）　保存○/×
+//
+// 保存○ … Project 以下（project.json に書き出す）
+// 保存× … Runtime 以下（起動中だけ）
 
+====================================================================
+1. グローバル（アプリ全体で共有）
+====================================================================
+
+シーン一覧
+    [+] で増やせる。　Project.scenes: Vec<SceneData>　保存○
+アクティブなシーン
+    再生中のシーン。必ず1つ。　Project.active_scene: SceneId　保存○
+スタンバイなシーン
+    最大1つ。読み込み中（S点滅）/ 準備完了（S点灯）を持つ。
+    Active でも Standby でもないシーンが Unloaded（未読込）。
+    Runtime.standby: Option<StandbySlot { scene: SceneId, phase: LoadPhase(Loading / Ready) }>　保存×
+ロード済みシーンのメモリ
+    Active 用と Standby 用の最大2つ。Standby を None にすると Drop で解放。
+    Runtime.active_mem: SceneMemory / Runtime.standby_mem: Option<SceneMemory>　保存×
 マスターOpacity
-    マスターアウトのOpacity　保存〇
-シーンIDの配列とアクティブ、スタンバイなシーン
-    sceneID（vec）（保存〇）と現在アクティブ、スタンバイまたはローディングのシーン（一つだけ）
-BPMシークエンサーの状態	
-    手書き図の BPM 数値（保存〇）
-    tap 計測用時刻、現在の拍 [1][2][3][4]、拍の進み具合（0.0〜1.0）。	保存 ×（実行中のみ）
-mod（LFO）の設定値	
-    手書き図上段の LFO の
-        Lfoごとに（UIの許す限り追加可能）
-        ON/OFF・モジュレーション先・波形・速さ（何拍周期か）・強さ。保存○
-        入力元：自波形 / Node（第2段階）
-        速さ：Beatモード（1/4,1/2,1,2,4,8拍）/ Hzモード
-        LFOごとに固有ID（別のLFOのHzを揺らす時に使う）
-        詳細は 仕様たたき台.txt「7.LFOについて」
-作業フォルダのパス	
-    ZIPを展開した AppData\Local\...\workspace の場所（/hap/ の親フォルダ）。	×（実行中のみ）
-素材パレットの状態、一覧
-    asset_idと/hap/内のパスを保存。また、picであれば1フレームの動画にして/hap/のパスを保存。Ｓｐｏｕｔの送信元の保存。それと、素材のType（UI用）（０＝HAｐ、１＝Ｐｉｃ、２＝Ｓｐｏｕｔ）保存〇
-マスターエフェクトの値
-    マスターエフェクトのSlot１がどんなエフェクターか、それのノブの値（u8）保存〇
-    マスターエフェクトは常にワンノブ（複数ノブは第2段階のトラックエフェクトだけ）
-    エフェクトの一覧は types.rs の MASTER_EFFECT_DEFS / TRACK_EFFECT_DEFS に1行足すだけで増やせる
-UIの「今どこを選択中か」	
-    右上の Efect や そざい setting が、今どのトラック／どのブロックを編集中か、右下の [Vid][Pic][Spout] どれを開いているか、画面モード（通常 ⇄ Go Node）Json方式で管理。	×（実行中のみ）
-メインアウト
-    メインアウトの1フレーム　×（実行中のみ）
-A/Bアウト
-    A/Bアウトの1フレーム　×（実行中のみ）
+    マスターアウトの Opacity 0.0〜1.0。　Project.master_opacity: f32　保存○
+BPM
+    BPM の数値。　Project.bpm: f32　保存○
+BPMシークエンサーの状態
+    tap 計測用時刻、現在の拍 0〜3（表示は [1]〜[4]）、拍の進み具合 0.0〜1.0。
+    Runtime.bpm_clock: BpmClock { tap_times: Vec<Instant>, beat: u8, phase: f32 }　保存×
+mod（LFO）の設定値
+    UIの許す限り追加可能。　Project.lfos: Vec<LfoData>　保存○
+    LfoData {
+        id: LfoId　　　　　　　　　 固有ID（別のLFOのHzを揺らす時に使う）
+        enabled: bool　　　　　　　 ON/OFF
+        source: LfoSource　　　　　 Wave(Waveform) 自波形 / Node（第2段階）
+        rate: LfoRate　　　　　　　 Beat(BeatDiv) / Hz(f32)
+        target: Option<ModTarget>　 モジュレーション先（未設定なら None）
+        depth: f32　　　　　　　　　強さ 0.0〜1.0
+    }
+    Waveform：Sine, Cos, Saw, Tri, PulseEarly(先上がり), PulseLate(あと上がり),
+              PulseMid(真ん中上がり), Jersey, Jesus, DnB
+    BeatDiv ：Quarter(1/4), Half(1/2), One(1), Two(2), Four(4), Eight(8)
+    ModTarget：
+        Crossfader　　　　　　　　　　　　　　 A/B スライダー
+        TrackOpacity { deck, track }　　　　　 トラックの Opacity
+        MasterOpacity　　　　　　　　　　　　　マスターの Opacity
+        TrackBlock { deck, track }　　　　　　 再生ブロックの切り替え
+        MasterEffect { slot }　　　　　　　　　マスターエフェクトのノブ
+        TrackEffect { deck, track, slot, knob }トラックエフェクトのノブ（第2段階）
+        LfoHz(LfoId)　　　　　　　　　　　　　 別の LFO の Hz の値
+        ※トラック系は Active シーンのトラックを指す。追加予定のものはここに足す
+作業フォルダのパス
+    ZIPを展開した AppData\Local\...\workspace の場所（/hap/ の親フォルダ）。
+    Runtime.workspace_dir: PathBuf　保存×
+素材パレット
+    Project.assets: Vec<AssetData>　保存○
+    AssetData {
+        id: AssetId
+        kind: AssetKind　 Hap / Pic / Spout（[Vid][Pic][Spout] タブにも使う）
+        source: String　　Hap  ：/hap/ 内の相対パス（例 "hap/xxx.mov"）
+        　　　　　　　　　Pic  ：1フレームの動画に変換して /hap/ に入れたもののパス
+        　　　　　　　　　Spout：送信元の名前（第2段階）
+    }
+マスターエフェクト
+    スロット順に並ぶ。常にワンノブ。　Project.master_effects: Vec<MasterEffect>　保存○
+    MasterEffect { kind: MasterEffectKind, knob: u8（0〜255） }
+    MasterEffectKind：Monochrome, Outline, RgbShift, Pixelate,
+                      Kaleidoscope, TileGrid, Glitch, RadialBlur
+    エフェクトの追加は types.rs の MasterEffectKind と MASTER_EFFECT_DEFS に1行ずつ足し、
+    shaders/ に WGSL を置くだけ
+UIの「今どこを選択中か」
+    Runtime.ui: UiSelection　保存×
+    UiSelection {
+        selected_deck: DeckSide　　 A / B
+        selected_track: u8　　　　　Efect / そざい setting で編集中のトラック
+        selected_slot: u8　　　　　 そざい setting で編集中のブロック
+        palette_tab: AssetKind　　　[Vid][Pic][Spout] どれを開いているか
+        screen: ScreenMode　　　　　Normal / Node（Go Node）
+    }
+メインアウト / A・Bアウト
+    それぞれの今の1フレーム。
+    Runtime.main_out / a_out / b_out: Option<egui::TextureHandle>　保存×
 
 
-2. シーン（1シーンごとに共有）に追加したいもの
-scene名
-    名前　保存○
+====================================================================
+2. シーン（1シーンごと）　SceneData
+====================================================================
+
+シーンID
+    削除・並べ替えしても番号がずれない固有ID。　id: SceneId　保存○
+シーン名
+    タブに表示する名前。　name: String　保存○
 表示トラック数（track - 8 +）
-　　８までの整数（シーンごとに保持、Deck A/B 共通）　保存○
+    1〜8、Deck A/B 共通。　visible_tracks: u8　保存○
 表示ブロック数（track - 4 +）
-　　８までの整数（シーンごとに保持、全トラック共通）　保存○
-Deck A と Deck B の区別
-    「トラック」が A側8本 と B側8本 のどちらに属しているかの枠組み。
-    Track＿idがＡの何番目に入っているかなど、A/Bのスライダーの％も。保存〇
+    1〜8、全トラック共通。初期値 4。　visible_slots: u8　保存○
+A/B クロスフェーダー
+    0 = A全開、255 = B全開。シーン切り替え時に値が飛ぶのは許容。　crossfader: u8　保存○
+Deck A / Deck B
+    それぞれ8トラック。　deck_a / deck_b: DeckData { tracks: [TrackData; 8] }　保存○
 
-3. トラック（Deck A/B 各8本ごとに共有）に追加したいもの
+
+====================================================================
+3. トラック（Deck A/B 各8本ごと）　TrackData
+====================================================================
+
 選択中のブロック
-    f32で素材が置かれているBlockの数をf32で割って切り替える。素材が置かれたときは勝手に切り替わらないようにジャンプ　保存〇
+    0.0〜1.0。素材が置かれているブロックだけを数え、その数で割った区間で選ぶ。
+    素材が置かれた／外されたときは、再生中のブロックが変わらないように値をジャンプ。
+    LFO の TrackBlock はこの値を揺らす。　block_pos: f32　保存○
+    読むときは active_slot() -> Option<usize>（素材が1つもなければ None）
+    クリックで選ぶときは select_slot(slot)
+    素材を置く／外す（ブロック右上の開放ボタン）ときは set_asset(slot, Option<AssetId>)
 Opacity（不透明度）
-    不透明度をｆ３２で管理　保存○
+    0.0〜1.0。　opacity: f32　保存○
 ブレンドモード
-    [add▼]など　保存○
-Solo（S）と Mute（M）	
-    Mute（非表示） と Solo（これだけ表示） に分ける。	保存○
-現在再生中の動画１フレーム	
-    トラックのサムネイルのために 「現在Activeな各トラックが今出している1フレーム」 も描画時に受け渡す枠が必要です。	×（実行中のみ）
-トラック個別エフェクト　
-    第1段階は空でもOKですが、将来「このトラックだけRGBシフト」ができる枠（Vec<EffectConfig>）を予約しておくと後が楽です。保存〇
+    [add▼]。　blend_mode: BlendMode　保存○
+    BlendMode：Normal, Add, Screen, Multiply, Lighten, Overlay, Difference, Color
+Mute（M）
+    非表示。　mute: bool　保存○
+Solo（S）
+    これだけ表示。　solo: bool　保存○
+トラック個別エフェクト（第2段階）
+    複数ノブ。第1段階は空。　effects: Vec<TrackEffect>　保存○
+    TrackEffect { kind: TrackEffectKind, knobs: Vec<u8>（0〜255） }
+    エフェクトの追加は TrackEffectKind と TRACK_EFFECT_DEFS に1行ずつ足す
+今出している1フレーム ＆ 動画プレイヤー
+    トラックのサムネイル表示用。ロード済みシーン（最大2つ）だけが持つ。
+    SceneMemory.deck_a / deck_b: [TrackRuntime; 8]
+    TrackRuntime { player: VideoPlayer, current_frame: Option<egui::TextureHandle> }　保存×
 
-4. 「8ブロック（1トラックの中の8素材）」ごとに持ちたいもの
 
-asset_id（または /hap/ 内のファイル名）
-    グローバルの素材一覧のどれと結びついているか（空なら None）保存〇
+====================================================================
+4. ブロック（1トラックの中の8素材）　SlotData
+====================================================================
+
+素材
+    素材パレットのどれと結びついているか（空なら None）。　asset_id: Option<AssetId>　保存○
 拡大率
-    何倍で表示するか（比率変更なしの出力解像度いっぱいが１．０x 保存
-speed（再生速度）: 
-    例 1.0（同じ素材でもトラックAでは1倍速、トラックBでは2倍速で使うため、素材マスタではなくブロック側に持つ）保存〇
-source_bpm: 第2段階用（動画元のBPM）保存〇
+    比率そのままで出力解像度いっぱいが 1.0。　scale: f32　保存○
+再生速度
+    初期値 1.0。同じ素材でもブロックごとに変えられるよう、素材側ではなくブロック側に持つ。
+    speed: f32　保存○
+動画元のBPM（第2段階）
+    未入力なら None。　source_bpm: Option<f32>　保存○
