@@ -161,6 +161,15 @@ pub enum ScreenMode {
     Node, // [Go Node]（第2段階）
 }
 
+// 再生モード（素材の再生が終わった時の挙動）
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum PlayMode {
+    #[default]
+    Loop, // 通常ループ
+    PingPong, // 往復再生
+    OneShot,  // 1回再生して停止
+}
+
 // ============================================================
 // 保存する側（project.json）
 // ============================================================
@@ -206,11 +215,22 @@ pub struct TrackData {
     pub effects: Vec<TrackEffect>, // トラック個別エフェクト（第2段階、第1段階は空）
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Transform2D {
+    pub pos_x: f32,    // 位置X (-1.0〜1.0, 中央 = 0.0)
+    pub pos_y: f32,    // 位置Y (-1.0〜1.0, 中央 = 0.0)
+    pub scale: f32,    // 拡大率（比率そのままで出力いっぱい = 1.0）
+    pub rotation: f32, // 回転角 (0.0〜360.0)
+    pub flip_h: bool,  // 左右反転
+    pub flip_v: bool,  // 上下反転
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SlotData {
     pub asset_id: Option<AssetId>, // 空なら None
-    pub scale: f32,                // 拡大率（比率そのままで出力いっぱい = 1.0）
+    pub transform: Transform2D,    // 位置・拡大・回転・反転
     pub speed: f32,                // 再生速度
+    pub play_mode: PlayMode,       // ループ / 往復 / ワンショット
     pub source_bpm: Option<f32>,   // 第2段階：動画元のBPM
 }
 
@@ -460,12 +480,26 @@ impl TrackData {
     }
 }
 
+impl Default for Transform2D {
+    fn default() -> Self {
+        Self {
+            pos_x: 0.0,
+            pos_y: 0.0,
+            scale: 1.0, // 0.0 ではなく 1.0
+            rotation: 0.0,
+            flip_h: false,
+            flip_v: false,
+        }
+    }
+}
+
 impl Default for SlotData {
     fn default() -> Self {
         Self {
             asset_id: None,
-            scale: 1.0,
+            transform: Transform2D::default(),
             speed: 1.0, // 0.0 ではなく 1.0
+            play_mode: PlayMode::default(),
             source_bpm: None,
         }
     }
